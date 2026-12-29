@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="data:," />
+    <title>Assistente para juízes</title>
+  </head>
+  <body>
+    <div id="app">
+      <aside id="sidebar">
+        <button type="button" id="new-chat" class="primary">+ Nova conversa</button>
+        <nav id="conversations" aria-label="Conversas"></nav>
+        <div class="sidebar-foot">
+          <button type="button" id="open-usage">Utilização</button>
+          <button type="button" id="open-settings">Definições</button>
+        </div>
+      </aside>
+
+      <main>
+        <header>
+          <button type="button" id="toggle-sidebar" aria-label="Mostrar conversas">☰</button>
+          <button type="button" id="model-button">Escolher modelo</button>
+          <select id="effort" aria-label="Esforço de raciocínio" hidden></select>
+        </header>
+        <div id="warning" class="banner" hidden></div>
+        <section id="messages" aria-live="polite"></section>
+        <div id="error" class="banner error" role="alert" hidden>
+          <span></span><button type="button" aria-label="Fechar">×</button>
+        </div>
+        <div id="progress" hidden>
+          <span id="progress-label" role="status"></span>
+          <progress id="progress-bar" max="1"></progress>
+          <button type="button" id="progress-cancel">Cancelar</button>
+        </div>
+        <form id="composer">
+          <ul id="drafts"></ul>
+          <div class="row">
+            <button type="button" id="attach" title="Anexar ficheiros" aria-label="Anexar ficheiros">📎</button>
+            <input
+              type="file"
+              id="file-input"
+              multiple
+              hidden
+              accept=".pdf,.docx,.doc,.xlsx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp,.bmp,.gif,audio/*,video/*,.wma"
+            />
+            <textarea id="input" rows="2" placeholder="Escreva a sua pergunta…" aria-label="Mensagem"></textarea>
+            <button type="submit" id="send" class="primary">Enviar</button>
+          </div>
+          <p class="hint">
+            Os ficheiros são lidos neste computador e só é enviado texto anonimizado. A anonimização e a transcrição podem
+            falhar: verifique sempre.
+          </p>
+        </form>
+      </main>
+    </div>
+
+    <dialog id="settings">
+      <form method="dialog">
+        <h2>Definições</h2>
+
+        <label for="s-key">Chave da API da OpenRouter</label>
+        <div class="row">
+          <input type="password" id="s-key" autocomplete="off" placeholder="sk-or-v1-…" />
+          <button type="button" id="s-test">Testar</button>
+        </div>
+        <p class="help" id="s-key-status">
+          Fica guardada apenas neste navegador. Crie-a em
+          <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">openrouter.ai/settings/keys</a>.
+        </p>
+
+        <label for="s-personality">Personalidade do assistente</label>
+        <textarea id="s-personality" rows="5"></textarea>
+        <button type="button" id="s-reset" class="link">Repor o texto predefinido</button>
+
+        <fieldset>
+          <legend>Privacidade</legend>
+          <label><input type="checkbox" id="s-review" /> Rever o que vai ser enviado antes de enviar</label>
+          <label><input type="checkbox" id="s-dates" /> Anonimizar também datas e valores monetários</label>
+          <label
+            ><input type="checkbox" id="s-sensitive" /> Anonimizar também categorias sensíveis (saúde, crimes, religião,
+            etc.)</label
+          >
+          <label
+            ><input type="checkbox" id="s-zdr" /> Retenção Zero de Dados (só fornecedores que não guardam os pedidos; alguns
+            modelos deixam de funcionar)</label
+          >
+          <label for="s-anon">Modelo de anonimização</label>
+          <select id="s-anon">
+            <option value="bardsai">BardS.ai EU PII v1 (predefinido, cerca de 300 MB)</option>
+            <option value="gliner2-pii-yethdev">GLiNER2 (cerca de 460 MB, mais pesado)</option>
+          </select>
+        </fieldset>
+
+        <fieldset>
+          <legend>Documentos e gravações</legend>
+          <label><input type="checkbox" id="s-ocr" /> Ler texto em imagens e digitalizações (OCR em português)</label>
+          <label for="s-stt">Qualidade da transcrição</label>
+          <select id="s-stt">
+            <option value="tiny">Rápida, menos precisa (cerca de 50 MB)</option>
+            <option value="base">Normal (cerca de 80 MB)</option>
+            <option value="small">Boa, bastante mais lenta (cerca de 250 MB)</option>
+            <option value="large-v3-turbo">Máxima, exige placa gráfica recente (cerca de 750 MB)</option>
+          </select>
+          <label><input type="checkbox" id="s-speakers" /> Separar oradores (Orador 1, Orador 2, …)</label>
+          <label><input type="checkbox" id="s-webgpu" /> Usar a placa gráfica na transcrição (mais rápido, se disponível)</label>
+        </fieldset>
+
+        <button type="button" id="s-wipe" class="danger">Apagar todos os dados guardados neste computador</button>
+
+        <menu>
+          <button type="submit" value="save" class="primary">Guardar</button>
+          <button type="submit" value="cancel">Cancelar</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="models">
+      <h2>Escolher modelo</h2>
+      <input type="search" id="model-search" placeholder="Pesquisar modelo…" aria-label="Pesquisar modelo" />
+      <p class="help">Ordenados pelo índice jurídico (Artificial Analysis). Preços em dólares por milhão de tokens.</p>
+      <ul id="model-list"></ul>
+      <menu><button type="button" data-close>Fechar</button></menu>
+    </dialog>
+
+    <dialog id="usage">
+      <h2>Utilização</h2>
+      <div id="usage-content"></div>
+      <menu><button type="button" data-close>Fechar</button></menu>
+    </dialog>
+
+    <dialog id="review">
+      <form method="dialog">
+        <h2>Rever antes de enviar</h2>
+        <p class="help">Os valores assinalados são substituídos por marcadores. Desmarque o que deve continuar visível.</p>
+        <ul id="review-values"></ul>
+        <div class="row">
+          <input type="text" id="review-term" placeholder="Ocultar também… (nome, número, etc.)" />
+          <button type="button" id="review-add">Adicionar</button>
+        </div>
+        <p id="review-notes" class="help"></p>
+        <label for="review-text">Texto que vai ser enviado</label>
+        <pre id="review-text" tabindex="0"></pre>
+        <menu>
+          <button type="submit" value="cancel">Cancelar</button>
+          <button type="submit" value="send" class="primary">Enviar</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="preview">
+      <h2 id="preview-title"></h2>
+      <p class="help" id="preview-notes"></p>
+      <pre id="preview-text" tabindex="0"></pre>
+      <menu><button type="button" data-close>Fechar</button></menu>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
